@@ -44,12 +44,28 @@ const expandedArt = document.querySelector(".expanded-art");
 const thumbnailArt = document.querySelector(".thumbnail-art");
 const characterCount = document.querySelector("#char-count");
 const wallpaperOptions = document.querySelectorAll(".wallpaper-option");
-const historyInput = document.querySelector("#history-input");
+const neutralColorOptions = document.querySelectorAll(".neutral-color");
+const neutralColors = document.querySelector("#neutral-colors");
+const historyMessageList = document.querySelector("#history-message-list");
+const addHistoryMessageButton = document.querySelector("#add-history-message");
 const historyEnabled = document.querySelector("#history-enabled");
 const previousMessages = document.querySelector("#previous-messages");
 const conversation = document.querySelector(".conversation");
 const downloadButton = document.querySelector("#download-button");
 const downloadError = document.querySelector("#download-error");
+const historyMessages = [
+  "Ваш код подтверждения: 9517",
+  "Ваш код подтверждения: 4014",
+  "Ваш код подтверждения: 0336",
+  "Ваша любимая газировка со скидкой! До 23.12 активируйте в персональных акциях: x5l.ru/vulye",
+];
+const neutralColorNames = {
+  graphite: "графитовый",
+  blue: "синий",
+  forest: "зеленый",
+  plum: "сливовый",
+  warm: "теплый коричневый",
+};
 const boundValues = {
   sender: document.querySelectorAll('[data-bind="sender"]'),
   message: document.querySelectorAll('[data-bind="message"]'),
@@ -131,7 +147,7 @@ function updateBoundText(selector, value) {
 function updateCaption() {
   const appName = appInput.value.trim() || "Приложение";
   const wallpaper = device.dataset.wallpaper === "neutral" && device.dataset.mode !== "sms-messages"
-    ? " · нейтральный фон"
+    ? ` · нейтральный фон · ${neutralColorNames[device.dataset.neutralColor]}`
     : "";
   captionMode.textContent = `${modeDetails[device.dataset.mode].caption} · ${appName}${wallpaper}`;
 }
@@ -147,9 +163,51 @@ function scrollConversationToBottom() {
   conversation.scrollTop = conversation.scrollHeight;
 }
 
+function renderHistoryEditor() {
+  historyMessageList.replaceChildren();
+
+  historyMessages.forEach((message, index) => {
+    const messageId = `history-message-${index}`;
+    const card = document.createElement("div");
+    card.className = "history-message-card";
+
+    const label = document.createElement("label");
+    label.className = "history-message-entry";
+    label.htmlFor = messageId;
+
+    const title = document.createElement("span");
+    title.textContent = `Сообщение ${index + 1}`;
+
+    const textarea = document.createElement("textarea");
+    textarea.id = messageId;
+    textarea.rows = 2;
+    textarea.maxLength = 280;
+    textarea.placeholder = "Введите текст сообщения";
+    textarea.value = message;
+    textarea.addEventListener("input", () => {
+      historyMessages[index] = textarea.value;
+      renderPreviousMessages();
+    });
+
+    const removeButton = document.createElement("button");
+    removeButton.className = "remove-history-message";
+    removeButton.type = "button";
+    removeButton.setAttribute("aria-label", `Удалить сообщение ${index + 1}`);
+    removeButton.textContent = "×";
+    removeButton.addEventListener("click", () => {
+      historyMessages.splice(index, 1);
+      renderHistoryEditor();
+      renderPreviousMessages();
+    });
+
+    label.append(title, textarea);
+    card.append(label, removeButton);
+    historyMessageList.append(card);
+  });
+}
+
 function renderPreviousMessages() {
-  const messages = historyInput.value
-    .split(/\r?\n/)
+  const messages = historyMessages
     .map((message) => message.trim())
     .filter(Boolean);
 
@@ -178,6 +236,7 @@ function updateMode(mode) {
     option.classList.toggle("is-active", active);
     option.setAttribute("aria-pressed", String(active));
   }
+  updateNeutralColorsVisibility();
   requestAnimationFrame(scrollConversationToBottom);
 }
 
@@ -192,7 +251,26 @@ function updateWallpaper(wallpaper) {
     option.classList.toggle("is-active", active);
     option.setAttribute("aria-pressed", String(active));
   }
+  updateNeutralColorsVisibility();
   updateCaption();
+}
+
+function updateNeutralColor(color) {
+  if (!Object.hasOwn(neutralColorNames, color)) {
+    return;
+  }
+
+  device.dataset.neutralColor = color;
+  for (const option of neutralColorOptions) {
+    const active = option.dataset.neutralColor === color;
+    option.classList.toggle("is-active", active);
+    option.setAttribute("aria-pressed", String(active));
+  }
+  updateCaption();
+}
+
+function updateNeutralColorsVisibility() {
+  neutralColors.hidden = device.dataset.wallpaper !== "neutral" || device.dataset.mode === "sms-messages";
 }
 
 for (const option of formatOptions) {
@@ -201,6 +279,10 @@ for (const option of formatOptions) {
 
 for (const option of wallpaperOptions) {
   option.addEventListener("click", () => updateWallpaper(option.dataset.wallpaper));
+}
+
+for (const option of neutralColorOptions) {
+  option.addEventListener("click", () => updateNeutralColor(option.dataset.neutralColor));
 }
 
 senderInput.addEventListener("input", () => {
@@ -269,7 +351,12 @@ function bindImageUpload(input, errorElement, nameElement, images, key) {
   });
 }
 
-historyInput.addEventListener("input", renderPreviousMessages);
+addHistoryMessageButton.addEventListener("click", () => {
+  historyMessages.push("");
+  renderHistoryEditor();
+  renderPreviousMessages();
+  historyMessageList.lastElementChild?.querySelector("textarea").focus();
+});
 historyEnabled.addEventListener("change", renderPreviousMessages);
 
 async function renderDevicePng() {
@@ -316,6 +403,7 @@ thumbnailArt.src = sampleArtwork;
 characterCount.textContent = String(messageInput.value.length);
 bindImageUpload(imageInput, uploadError, imageName, [expandedArt, thumbnailArt], "art");
 bindImageUpload(logoInput, logoError, logoName, [document.querySelector(".push-logo")], "logo");
+renderHistoryEditor();
 renderPreviousMessages();
 updateMode("push-expanded");
 updateAppName();

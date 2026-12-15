@@ -150,14 +150,11 @@
               <input id="history-enabled" type="checkbox" checked />
               <span>Показывать предыдущие сообщения</span>
             </label>
-            <label class="field history-field" for="history-input">
-              <span>Сообщения в истории</span>
-              <textarea id="history-input" rows="4" maxlength="1000">Ваш код подтверждения: 9517
-Ваш код подтверждения: 4014
-Ваш код подтверждения: 0336
-Ваша любимая газировка со скидкой! До 23.12 активируйте в персональных акциях: x5l.ru/vulye</textarea>
-              <span class="history-hint">Каждая строка — отдельное сообщение</span>
-            </label>
+            <div id="history-message-list" class="history-message-list"></div>
+            <button id="add-history-message" class="add-history-message" type="button">
+              <span aria-hidden="true">＋</span> Добавить сообщение
+            </button>
+            <p class="history-hint">Каждое сообщение настраивается отдельно</p>
           </section>
 
           <footer class="editor-footer">
@@ -175,9 +172,19 @@
             <span class="live-badge"><span></span> LIVE</span>
           </div>
           <div class="preview-tools">
-            <div class="wallpaper-toggle" role="group" aria-label="Фон экрана">
-              <button class="wallpaper-option is-active" type="button" data-wallpaper="home" aria-pressed="true">Экран «Домой»</button>
-              <button class="wallpaper-option" type="button" data-wallpaper="neutral" aria-pressed="false">Нейтральный</button>
+            <div class="wallpaper-controls">
+              <div class="wallpaper-toggle" role="group" aria-label="Фон экрана">
+                <button class="wallpaper-option is-active" type="button" data-wallpaper="home" aria-pressed="true">Экран «Домой»</button>
+                <button class="wallpaper-option" type="button" data-wallpaper="neutral" aria-pressed="false">Нейтральный</button>
+              </div>
+              <div id="neutral-colors" class="neutral-colors" role="group" aria-label="Цвет нейтрального фона" hidden>
+                <span class="neutral-color-label">Цвет</span>
+                <button class="neutral-color is-active" type="button" data-neutral-color="graphite" aria-label="Графитовый" title="Графитовый" aria-pressed="true"><span class="swatch swatch-graphite"></span></button>
+                <button class="neutral-color" type="button" data-neutral-color="blue" aria-label="Синий" title="Синий" aria-pressed="false"><span class="swatch swatch-blue"></span></button>
+                <button class="neutral-color" type="button" data-neutral-color="forest" aria-label="Зеленый" title="Зеленый" aria-pressed="false"><span class="swatch swatch-forest"></span></button>
+                <button class="neutral-color" type="button" data-neutral-color="plum" aria-label="Сливовый" title="Сливовый" aria-pressed="false"><span class="swatch swatch-plum"></span></button>
+                <button class="neutral-color" type="button" data-neutral-color="warm" aria-label="Теплый коричневый" title="Теплый коричневый" aria-pressed="false"><span class="swatch swatch-warm"></span></button>
+              </div>
             </div>
             <button id="download-button" class="download-button" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>
@@ -187,7 +194,7 @@
           <p id="download-error" class="download-error" role="alert" hidden></p>
 
           <div class="device-stage">
-            <div class="device" id="device" data-wallpaper="home">
+            <div class="device" id="device" data-wallpaper="home" data-neutral-color="graphite">
               <div class="phone-screen home-screen" id="home-screen">
                 <div class="wallpaper-glow glow-one"></div>
                 <div class="wallpaper-glow glow-two"></div>

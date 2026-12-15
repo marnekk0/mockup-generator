@@ -528,15 +528,97 @@ button {
   accent-color: var(--accent);
 }
 
-.history-field {
-  gap: 6px;
+.history-message-list {
+  display: grid;
+  gap: 7px;
 }
 
-.history-field textarea {
-  min-height: 86px;
+.history-message-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23px;
+  align-items: start;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid #e8e5e2;
+  border-radius: 9px;
+  background: rgba(255,255,255,.72);
+}
+
+.history-message-entry {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #77727c;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.history-message-entry textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 8px;
+  border: 1px solid #e8e5e2;
+  border-radius: 7px;
+  outline: none;
+  color: #39363d;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.45;
+  resize: vertical;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.history-message-entry textarea:focus {
+  border-color: #a592ef;
+  box-shadow: 0 0 0 3px rgba(114,86,232,.08);
+}
+
+.remove-history-message {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ece8e5;
+  border-radius: 7px;
+  color: #9a9297;
+  background: #fff;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.remove-history-message:hover {
+  border-color: #e4bfc1;
+  color: #bd4d55;
+}
+
+.add-history-message {
+  width: 100%;
+  min-height: 33px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  border: 1px dashed #d9d4e4;
+  border-radius: 8px;
+  color: #7663bd;
+  background: rgba(255,255,255,.42);
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.add-history-message:hover {
+  border-color: #a592ef;
+  background: #fbfaff;
 }
 
 .history-hint {
+  margin: 7px 0 0;
   color: #aaa6ad;
   font-size: 9px;
   font-weight: 400;
@@ -552,6 +634,10 @@ button {
 
 .previous-messages[hidden] {
   display: none;
+}
+
+.previous-message {
+  white-space: pre-wrap;
 }
 
 .editor-footer {
@@ -603,6 +689,14 @@ button {
   margin: 0 auto 13px;
 }
 
+.wallpaper-controls {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
 .wallpaper-toggle {
   display: inline-flex;
   align-items: center;
@@ -635,6 +729,61 @@ button {
   box-shadow: inset 0 0 0 1px rgba(114,86,232,.08);
   font-weight: 600;
 }
+
+.neutral-colors {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.neutral-colors[hidden] {
+  display: none;
+}
+
+.neutral-color-label {
+  margin-right: 2px;
+  color: #8e8992;
+  font-size: 9px;
+}
+
+.neutral-color {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.neutral-color:hover {
+  background: #eeecea;
+}
+
+.neutral-color.is-active {
+  border-color: #9380de;
+}
+
+.neutral-color:focus-visible {
+  outline: 3px solid rgba(114,86,232,.2);
+  outline-offset: 1px;
+}
+
+.swatch {
+  width: 15px;
+  height: 15px;
+  display: block;
+  border: 1px solid rgba(0,0,0,.12);
+  border-radius: 50%;
+}
+
+.swatch-graphite { background: linear-gradient(145deg, #59636f, #38424e); }
+.swatch-blue { background: linear-gradient(145deg, #4e749a, #2d5076); }
+.swatch-forest { background: linear-gradient(145deg, #557660, #365d47); }
+.swatch-plum { background: linear-gradient(145deg, #806889, #594364); }
+.swatch-warm { background: linear-gradient(145deg, #896746, #65492f); }
 
 .wallpaper-option:focus-visible,
 .download-button:focus-visible {
@@ -746,6 +895,22 @@ button {
 
 .device[data-wallpaper="neutral"] .home-screen {
   background: linear-gradient(155deg, #59636f, #38424e 52%, #4b5663);
+}
+
+.device[data-wallpaper="neutral"][data-neutral-color="blue"] .home-screen {
+  background: linear-gradient(155deg, #4e749a, #2d5076 52%, #3b6288);
+}
+
+.device[data-wallpaper="neutral"][data-neutral-color="forest"] .home-screen {
+  background: linear-gradient(155deg, #557660, #365d47 52%, #456f53);
+}
+
+.device[data-wallpaper="neutral"][data-neutral-color="plum"] .home-screen {
+  background: linear-gradient(155deg, #806889, #594364 52%, #6b5178);
+}
+
+.device[data-wallpaper="neutral"][data-neutral-color="warm"] .home-screen {
+  background: linear-gradient(155deg, #896746, #65492f 52%, #795738);
 }
 
 .device[data-wallpaper="neutral"] .home-screen::before,
