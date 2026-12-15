@@ -91,8 +91,8 @@
               </div>
             </div>
             <div class="field-grid">
-              <label class="field">
-                <span>Отправитель</span>
+              <label id="sender-field" class="field">
+                <span>Имя отправителя SMS</span>
                 <input id="sender-input" type="text" value="Ваш любимый сыр" maxlength="60" autocomplete="off" />
               </label>
               <label id="app-field" class="field push-field">
@@ -267,7 +267,7 @@
                     <span class="app-avatar" id="push-avatar"><i></i><i></i><i></i><i></i><img class="push-logo" alt="" /></span>
                     <div class="notification-copy">
                       <div class="notification-title-row">
-                        <strong class="notification-sender" data-bind="sender">Ваш любимый сыр</strong>
+                        <strong class="notification-sender" data-bind="app">Магазин</strong>
                         <time data-bind="time">сейчас</time>
                       </div>
                       <p class="notification-message" data-bind="message">со скидкой! До 23.12 активируйте в персональных акциях</p>

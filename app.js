@@ -42,6 +42,7 @@ const device = document.querySelector("#device");
 const formatOptions = document.querySelectorAll(".format-option");
 const channelOptions = document.querySelectorAll(".channel-option");
 const appField = document.querySelector("#app-field");
+const senderField = document.querySelector("#sender-field");
 const pushSettings = document.querySelector("#push-settings");
 const smsSettings = document.querySelector("#sms-settings");
 const previewTitle = document.querySelector("#preview-title");
@@ -92,6 +93,7 @@ const defaultArtworkLabel = "PNG, JPG, WebP или GIF · до 10 МБ";
 const defaultLogoLabel = "Отдельно от изображения push · до 10 МБ";
 const boundValues = {
   sender: document.querySelectorAll('[data-bind="sender"]'),
+  app: document.querySelectorAll('[data-bind="app"]'),
   message: document.querySelectorAll('[data-bind="message"]'),
 };
 const imageObjectUrls = new Map();
@@ -221,7 +223,7 @@ const sampleArtwork = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
       channel: device.dataset.channel,
       wallpaper: device.dataset.wallpaper,
       neutralColor: device.dataset.neutralColor,
-      sender: senderInput.value,
+      smsSender: senderInput.value,
       app: appInput.value,
       time: timeInput.value,
       clock: clockInput.value,
@@ -303,12 +305,16 @@ const sampleArtwork = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
   async function applyDraft(draft) {
     restoringDraft = true;
     try {
-      senderInput.value = typeof draft.sender === "string" ? draft.sender : "";
+      senderInput.value = typeof draft.smsSender === "string"
+        ? draft.smsSender
+        : typeof draft.sender === "string"
+          ? draft.sender
+          : "";
       appInput.value = typeof draft.app === "string" ? draft.app : "Магазин";
       timeInput.value = typeof draft.time === "string" ? draft.time : "сейчас";
       clockInput.value = typeof draft.clock === "string" ? draft.clock : "15:23";
       messageInput.value = typeof draft.message === "string" ? draft.message : "";
-      updateBoundText(boundValues.sender, senderInput.value || "Отправитель");
+      updateBoundText(boundValues.sender, senderInput.value || "Имя отправителя");
       updateBoundText(boundValues.message, messageInput.value || "Текст сообщения");
       document.querySelectorAll('[data-bind="time"]').forEach((element) => {
         element.textContent = timeInput.value || "сейчас";
@@ -472,7 +478,8 @@ const sampleArtwork = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
       const state = captureDraft();
       await queueDraftWrite(state);
       const channelLabel = state.channel === "push" ? "Push" : "SMS";
-      const subject = state.sender.trim() || "Без отправителя";
+      const subject = (state.channel === "push" ? state.app : state.smsSender).trim()
+        || (state.channel === "push" ? "Без приложения" : "Без отправителя");
       const record = {
         id: window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
         channel: state.channel,
@@ -541,6 +548,7 @@ function updateCaption() {
 function updateAppName() {
   const appName = appInput.value.trim() || "Приложение";
   updateCaption();
+  updateBoundText(boundValues.app, appName);
   document.querySelector("#push-avatar").setAttribute("aria-label", appName);
   document.querySelector("#push-notification").setAttribute("aria-label", `Уведомление приложения «${appName}»`);
 }
@@ -646,6 +654,7 @@ function updateChannelControls(channel) {
 
   const isPush = channel === "push";
   appField.hidden = !isPush;
+  senderField.hidden = isPush;
   pushSettings.hidden = !isPush;
   smsSettings.hidden = isPush;
   renderMockupHistory();
@@ -711,7 +720,7 @@ for (const option of neutralColorOptions) {
 }
 
 senderInput.addEventListener("input", () => {
-  updateBoundText(boundValues.sender, senderInput.value || "Отправитель");
+  updateBoundText(boundValues.sender, senderInput.value || "Имя отправителя");
   scheduleDraftSave();
 });
 
