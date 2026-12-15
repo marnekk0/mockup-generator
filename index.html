@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Генератор макетов push-уведомлений и SMS в стиле iPhone."
+    />
+    <title>Пуш — генератор мокапов</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Пуш — на главную">
+          <span class="brand-mark" aria-hidden="true">п</span>
+          <span>пуш<span class="brand-dot">.</span></span>
+        </a>
+        <span class="topbar-note"><span class="status-dot"></span> Генератор мокапов</span>
+      </header>
+
+      <div class="workspace">
+        <aside class="editor-panel" aria-label="Настройки макета">
+          <div class="intro">
+            <p class="eyebrow">iOS MOCKUP STUDIO</p>
+            <h1>Покажите,<br />как это выглядит<span class="accent">.</span></h1>
+            <p class="intro-copy">
+              Соберите уведомление или SMS и сразу посмотрите его на экране iPhone.
+            </p>
+          </div>
+
+          <section class="section-block format-section" aria-labelledby="format-title">
+            <div class="section-heading">
+              <span class="step-number">01</span>
+              <div>
+                <h2 id="format-title">Формат макета</h2>
+                <p>Выберите, что будем показывать</p>
+              </div>
+            </div>
+            <div class="format-list" role="group" aria-label="Формат макета">
+              <button class="format-option is-active" type="button" data-mode="push-expanded" aria-pressed="true">
+                <span class="format-icon icon-expand" aria-hidden="true"><i></i></span>
+                <span class="format-label"><strong>Push · развернутый</strong><small>Без изображения</small></span>
+                <span class="option-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="format-option" type="button" data-mode="push-collapsed" aria-pressed="false">
+                <span class="format-icon icon-collapse" aria-hidden="true"><i></i></span>
+                <span class="format-label"><strong>Push · свернутый</strong><small>Без изображения</small></span>
+                <span class="option-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="format-option" type="button" data-mode="push-image-expanded" aria-pressed="false">
+                <span class="format-icon icon-image" aria-hidden="true"><i></i></span>
+                <span class="format-label"><strong>Push · с изображением</strong><small>Развернутый, целиком</small></span>
+                <span class="option-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="format-option" type="button" data-mode="push-image-collapsed" aria-pressed="false">
+                <span class="format-icon icon-thumb" aria-hidden="true"><i></i></span>
+                <span class="format-label"><strong>Push · миниатюра</strong><small>Свернутый, квадрат</small></span>
+                <span class="option-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="format-option" type="button" data-mode="sms-collapsed" aria-pressed="false">
+                <span class="format-icon icon-sms" aria-hidden="true"><i></i></span>
+                <span class="format-label"><strong>SMS · уведомление</strong><small>На экране блокировки</small></span>
+                <span class="option-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="format-option" type="button" data-mode="sms-messages" aria-pressed="false">
+                <span class="format-icon icon-chat" aria-hidden="true"><i></i></span>
+                <span class="format-label"><strong>SMS · в сообщениях</strong><small>Диалог в приложении</small></span>
+                <span class="option-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="section-block content-section" aria-labelledby="content-title">
+            <div class="section-heading">
+              <span class="step-number">02</span>
+              <div>
+                <h2 id="content-title">Содержание</h2>
+                <p>Текст обновляется в превью автоматически</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <label class="field">
+                <span>Отправитель</span>
+                <input id="sender-input" type="text" value="Ваш любимый сыр" maxlength="60" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>Приложение</span>
+                <input id="app-input" type="text" value="Перекрёсток" maxlength="30" autocomplete="off" />
+              </label>
+              <label class="field field-half">
+                <span>Время</span>
+                <input id="time-input" type="text" value="сейчас" maxlength="20" autocomplete="off" />
+              </label>
+              <label class="field field-half">
+                <span>Время на экране</span>
+                <input id="clock-input" type="text" value="15:23" maxlength="5" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>Текст уведомления</span>
+                <textarea id="message-input" rows="4" maxlength="280">со скидкой! До 23.12 активируйте в персональных акциях</textarea>
+                <span class="field-hint"><span id="char-count">0</span> / 280</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="section-block image-section" aria-labelledby="image-title">
+            <div class="section-heading">
+              <span class="step-number">03</span>
+              <div>
+                <h2 id="image-title">Изображение</h2>
+                <p>Для push с картинкой</p>
+              </div>
+            </div>
+            <label class="upload-control" for="image-input">
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v4A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-4"/></svg>
+              </span>
+              <span class="upload-copy"><strong>Загрузить изображение</strong><small id="image-name">PNG, JPG, WebP или GIF · до 10 МБ</small></span>
+              <span class="upload-arrow" aria-hidden="true">↗</span>
+            </label>
+            <input id="image-input" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+            <p id="upload-error" class="upload-error" role="alert" hidden></p>
+          </section>
+
+          <footer class="editor-footer">
+            <span class="privacy-lock" aria-hidden="true">◇</span>
+            Изображение обрабатывается только в браузере
+          </footer>
+        </aside>
+
+        <section class="preview-panel" aria-label="Предпросмотр уведомления">
+          <div class="preview-top">
+            <div>
+              <p class="eyebrow">ПРЕДПРОСМОТР</p>
+              <h2 id="preview-title">Развернутый push</h2>
+            </div>
+            <span class="live-badge"><span></span> LIVE</span>
+          </div>
+
+          <div class="device-stage">
+            <div class="device" id="device">
+              <div class="phone-screen home-screen" id="home-screen">
+                <div class="wallpaper-glow glow-one"></div>
+                <div class="wallpaper-glow glow-two"></div>
+                <div class="status-bar">
+                  <span id="clock-preview">15:23</span>
+                  <span class="status-icons" aria-label="Уровень сигнала, Wi-Fi, заряд батареи">
+                    <i class="signal-icon"></i><i class="wifi-icon"></i><i class="battery-icon"><b>46</b></i>
+                  </span>
+                </div>
+                <div class="home-grid" aria-hidden="true">
+                  <div class="home-app app-weather"><b>☀</b><span>Погода</span></div>
+                  <div class="home-app app-stocks"><b>↗</b><span>Акции</span></div>
+                  <div class="home-app app-locate"><b>⌖</b><span>Локатор</span></div>
+                  <div class="home-app app-home"><b>⌂</b><span>Дом</span></div>
+                  <div class="home-app app-star"><b>★</b><span>iTunes Store</span></div>
+                  <div class="home-app app-fitness"><b>◉</b><span>Фитнес</span></div>
+                  <div class="home-app app-watch"><b>◌</b><span>Watch</span></div>
+                  <div class="home-app app-contacts"><b>●</b><span>Контакты</span></div>
+                  <div class="home-app app-books"><b>▤</b><span>Книги</span></div>
+                  <div class="home-app app-files"><b>▰</b><span>Файлы</span></div>
+                  <div class="home-app app-translate"><b>文</b><span>Перевод</span></div>
+                  <div class="home-app app-tools"><b>⊞</b><span>Утилиты</span></div>
+                  <div class="home-app app-ya"><b>Я</b><span>Клавиатура</span></div>
+                  <div class="home-app app-journal"><b>◧</b><span>Дневник</span></div>
+                  <div class="home-app app-tips"><b>◉</b><span>Советы</span></div>
+                  <div class="home-app app-map"><b>⌖</b><span>Карты</span></div>
+                  <div class="home-app app-photos"><b>✿</b><span>Фото</span></div>
+                  <div class="home-app app-market"><b>▣</b><span>Покупки</span></div>
+                  <div class="home-app app-music"><b>♫</b><span>Музыка</span></div>
+                  <div class="home-app app-video"><b>▶</b><span>YouTube</span></div>
+                  <div class="home-app app-food"><b>✿</b><span>Доставка</span></div>
+                  <div class="home-app app-moscow"><b>М</b><span>Москва</span></div>
+                  <div class="home-app app-threads"><b>@</b><span>Threads</span></div>
+                  <div class="home-app app-pets"><b>✦</b><span>Питомцы</span></div>
+                </div>
+                <div class="search-pill">⌕ <span>Поиск</span></div>
+                <div class="dock" aria-hidden="true">
+                  <span class="dock-app dock-phone">⌕</span>
+                  <span class="dock-app dock-messages">●</span>
+                  <span class="dock-app dock-yandex">Y</span>
+                  <span class="dock-app dock-telegram">➤</span>
+                </div>
+                <article class="notification push-notification" id="push-notification">
+                  <div class="notification-header">
+                    <span class="app-avatar" id="push-avatar"><i></i><i></i><i></i><i></i></span>
+                    <div class="notification-copy">
+                      <div class="notification-title-row">
+                        <strong class="notification-sender" data-bind="sender">Ваш любимый сыр</strong>
+                        <time data-bind="time">сейчас</time>
+                      </div>
+                      <p class="notification-message" data-bind="message">со скидкой! До 23.12 активируйте в персональных акциях</p>
+                    </div>
+                  </div>
+                  <img class="expanded-art" alt="" />
+                  <img class="thumbnail-art" alt="" />
+                </article>
+                <article class="notification sms-notification" id="sms-notification">
+                  <div class="sms-avatar" aria-hidden="true"><span>●</span><i>●</i></div>
+                  <div class="notification-copy">
+                    <div class="notification-title-row">
+                      <strong class="notification-sender" data-bind="sender">Ваш любимый сыр</strong>
+                      <time data-bind="time">сейчас</time>
+                    </div>
+                    <p class="notification-message" data-bind="message">со скидкой! До 23.12 активируйте в персональных акциях</p>
+                  </div>
+                  <span class="sms-app-badge" aria-hidden="true">●</span>
+                </article>
+              </div>
+
+              <div class="phone-screen messages-screen" id="messages-screen">
+                <div class="messages-status status-bar">
+                  <span id="messages-clock">15:23</span>
+                  <span class="status-icons"><i class="signal-icon"></i><i class="wifi-icon"></i><i class="battery-icon"><b>46</b></i></span>
+                </div>
+                <div class="messages-navigation">
+                  <span class="back-pill"><b>‹</b><i>569</i></span>
+                  <div class="contact-avatar"><span></span></div>
+                  <div class="contact-name"><strong data-bind="sender">Ваш любимый сыр</strong><span>›</span></div>
+                  <button class="video-call" type="button" aria-label="Видеозвонок">⌕</button>
+                </div>
+                <div class="conversation">
+                  <div class="message-date">четверг 10:39</div>
+                  <div class="message-bubble incoming">Ваш код подтверждения: <u>9517</u></div>
+                  <div class="message-date">пятница 14:28</div>
+                  <div class="message-bubble incoming">Ваш код подтверждения: <u>4014</u></div>
+                  <div class="message-date">Сегодня 13:36</div>
+                  <div class="message-bubble incoming">Ваш код подтверждения: <u>0336</u></div>
+                  <div class="message-bubble incoming sample-message">Ваша любимая газировка со скидкой! До 23.12 активируйте в персональных акциях: <a>x5l.ru/vulye</a></div>
+                  <div class="message-bubble incoming live-message" data-bind="message">со скидкой! До 23.12 активируйте в персональных акциях</div>
+                  <div class="message-date live-date">Сегодня <span id="sms-time">15:23</span></div>
+                </div>
+                <div class="message-composer">
+                  <button type="button" aria-label="Добавить">＋</button>
+                  <div><span>Тема</span><i></i><span>Текстовое сообщение · SMS</span><b>◖</b></div>
+                </div>
+              </div>
+              <span class="device-button" aria-hidden="true"></span>
+            </div>
+            <div class="stage-caption">
+              <span class="caption-star">✳</span>
+              <span>Предпросмотр в стиле iOS</span>
+              <span class="caption-divider">·</span>
+              <span id="caption-mode">экран «Домой»</span>
+            </div>
+          </div>
+          <div class="preview-footnote">
+            <span class="footnote-icon">↗</span>
+            Это визуальный макет — уведомление не отправляется на устройство
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
