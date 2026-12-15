@@ -1427,6 +1427,14 @@ button {
   white-space: nowrap;
 }
 
+.device[data-mode="push-expanded"] .notification-sender,
+.device[data-mode="push-image-expanded"] .notification-sender {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .notification-title-row time {
   flex: 0 0 auto;
   color: rgba(44, 44, 46, 0.56);
