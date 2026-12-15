@@ -25,8 +25,25 @@ const modeDetails = {
   },
 };
 
+const modeChannels = {
+  "push-expanded": "push",
+  "push-collapsed": "push",
+  "push-image-expanded": "push",
+  "push-image-collapsed": "push",
+  "sms-collapsed": "sms",
+  "sms-messages": "sms",
+};
+const defaultModes = {
+  push: "push-expanded",
+  sms: "sms-collapsed",
+};
+const activeModes = { ...defaultModes };
 const device = document.querySelector("#device");
 const formatOptions = document.querySelectorAll(".format-option");
+const channelOptions = document.querySelectorAll(".channel-option");
+const appField = document.querySelector("#app-field");
+const pushSettings = document.querySelector("#push-settings");
+const smsSettings = document.querySelector("#sms-settings");
 const previewTitle = document.querySelector("#preview-title");
 const captionMode = document.querySelector("#caption-mode");
 const senderInput = document.querySelector("#sender-input");
@@ -145,11 +162,13 @@ function updateBoundText(selector, value) {
 }
 
 function updateCaption() {
-  const appName = appInput.value.trim() || "Приложение";
+  const appName = modeChannels[device.dataset.mode] === "push"
+    ? ` · ${appInput.value.trim() || "Приложение"}`
+    : "";
   const wallpaper = device.dataset.wallpaper === "neutral" && device.dataset.mode !== "sms-messages"
     ? ` · нейтральный фон · ${neutralColorNames[device.dataset.neutralColor]}`
     : "";
-  captionMode.textContent = `${modeDetails[device.dataset.mode].caption} · ${appName}${wallpaper}`;
+  captionMode.textContent = `${modeDetails[device.dataset.mode].caption}${appName}${wallpaper}`;
 }
 
 function updateAppName() {
@@ -227,7 +246,11 @@ function updateMode(mode) {
     return;
   }
 
+  const channel = modeChannels[mode];
+  activeModes[channel] = mode;
+  device.dataset.channel = channel;
   device.dataset.mode = mode;
+  updateChannelControls(channel);
   previewTitle.textContent = modeDetails[mode].title;
   updateCaption();
 
@@ -238,6 +261,31 @@ function updateMode(mode) {
   }
   updateNeutralColorsVisibility();
   requestAnimationFrame(scrollConversationToBottom);
+}
+
+function updateChannelControls(channel) {
+  for (const option of channelOptions) {
+    const active = option.dataset.channel === channel;
+    option.classList.toggle("is-active", active);
+    option.setAttribute("aria-pressed", String(active));
+  }
+
+  for (const option of formatOptions) {
+    option.hidden = option.dataset.channel !== channel;
+  }
+
+  const isPush = channel === "push";
+  appField.hidden = !isPush;
+  pushSettings.hidden = !isPush;
+  smsSettings.hidden = isPush;
+}
+
+function updateChannel(channel) {
+  if (!Object.hasOwn(defaultModes, channel)) {
+    return;
+  }
+
+  updateMode(activeModes[channel]);
 }
 
 function updateWallpaper(wallpaper) {
@@ -275,6 +323,10 @@ function updateNeutralColorsVisibility() {
 
 for (const option of formatOptions) {
   option.addEventListener("click", () => updateMode(option.dataset.mode));
+}
+
+for (const option of channelOptions) {
+  option.addEventListener("click", () => updateChannel(option.dataset.channel));
 }
 
 for (const option of wallpaperOptions) {

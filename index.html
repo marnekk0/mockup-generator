@@ -40,33 +40,41 @@
                 <p>Выберите, что будем показывать</p>
               </div>
             </div>
+            <div class="channel-switch" role="group" aria-label="Канал уведомления">
+              <button class="channel-option is-active" type="button" data-channel="push" aria-pressed="true">
+                Push <small>4 формата</small>
+              </button>
+              <button class="channel-option" type="button" data-channel="sms" aria-pressed="false">
+                SMS <small>2 формата</small>
+              </button>
+            </div>
             <div class="format-list" role="group" aria-label="Формат макета">
-              <button class="format-option is-active" type="button" data-mode="push-expanded" aria-pressed="true">
+              <button class="format-option is-active" type="button" data-channel="push" data-mode="push-expanded" aria-pressed="true">
                 <span class="format-icon icon-expand" aria-hidden="true"><i></i></span>
                 <span class="format-label"><strong>Push · развернутый</strong><small>Без изображения</small></span>
                 <span class="option-check" aria-hidden="true">✓</span>
               </button>
-              <button class="format-option" type="button" data-mode="push-collapsed" aria-pressed="false">
+              <button class="format-option" type="button" data-channel="push" data-mode="push-collapsed" aria-pressed="false">
                 <span class="format-icon icon-collapse" aria-hidden="true"><i></i></span>
                 <span class="format-label"><strong>Push · свернутый</strong><small>Без изображения</small></span>
                 <span class="option-check" aria-hidden="true">✓</span>
               </button>
-              <button class="format-option" type="button" data-mode="push-image-expanded" aria-pressed="false">
+              <button class="format-option" type="button" data-channel="push" data-mode="push-image-expanded" aria-pressed="false">
                 <span class="format-icon icon-image" aria-hidden="true"><i></i></span>
                 <span class="format-label"><strong>Push · с изображением</strong><small>Развернутый, целиком</small></span>
                 <span class="option-check" aria-hidden="true">✓</span>
               </button>
-              <button class="format-option" type="button" data-mode="push-image-collapsed" aria-pressed="false">
+              <button class="format-option" type="button" data-channel="push" data-mode="push-image-collapsed" aria-pressed="false">
                 <span class="format-icon icon-thumb" aria-hidden="true"><i></i></span>
                 <span class="format-label"><strong>Push · миниатюра</strong><small>Свернутый, квадрат</small></span>
                 <span class="option-check" aria-hidden="true">✓</span>
               </button>
-              <button class="format-option" type="button" data-mode="sms-collapsed" aria-pressed="false">
+              <button class="format-option" type="button" data-channel="sms" data-mode="sms-collapsed" aria-pressed="false" hidden>
                 <span class="format-icon icon-sms" aria-hidden="true"><i></i></span>
                 <span class="format-label"><strong>SMS · уведомление</strong><small>На экране блокировки</small></span>
                 <span class="option-check" aria-hidden="true">✓</span>
               </button>
-              <button class="format-option" type="button" data-mode="sms-messages" aria-pressed="false">
+              <button class="format-option" type="button" data-channel="sms" data-mode="sms-messages" aria-pressed="false" hidden>
                 <span class="format-icon icon-chat" aria-hidden="true"><i></i></span>
                 <span class="format-label"><strong>SMS · в сообщениях</strong><small>Диалог в приложении</small></span>
                 <span class="option-check" aria-hidden="true">✓</span>
@@ -87,9 +95,9 @@
                 <span>Отправитель</span>
                 <input id="sender-input" type="text" value="Ваш любимый сыр" maxlength="60" autocomplete="off" />
               </label>
-              <label class="field">
+              <label id="app-field" class="field push-field">
                 <span>Приложение</span>
-                <input id="app-input" type="text" value="Перекрёсток" maxlength="30" autocomplete="off" />
+                <input id="app-input" type="text" value="Магазин" maxlength="30" autocomplete="off" />
               </label>
               <label class="field field-half">
                 <span>Время</span>
@@ -107,7 +115,7 @@
             </div>
           </section>
 
-          <section class="section-block image-section" aria-labelledby="image-title">
+          <section id="push-settings" class="section-block image-section" data-channel="push" aria-labelledby="image-title">
             <div class="section-heading">
               <span class="step-number">03</span>
               <div>
@@ -138,7 +146,7 @@
             </div>
           </section>
 
-          <section class="section-block history-section" aria-labelledby="history-title">
+          <section id="sms-settings" class="section-block history-section" data-channel="sms" aria-labelledby="history-title" hidden>
             <div class="section-heading">
               <span class="step-number">04</span>
               <div>
