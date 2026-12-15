@@ -37,14 +37,24 @@ const messageInput = document.querySelector("#message-input");
 const imageInput = document.querySelector("#image-input");
 const imageName = document.querySelector("#image-name");
 const uploadError = document.querySelector("#upload-error");
+const logoInput = document.querySelector("#logo-input");
+const logoName = document.querySelector("#logo-name");
+const logoError = document.querySelector("#logo-error");
 const expandedArt = document.querySelector(".expanded-art");
 const thumbnailArt = document.querySelector(".thumbnail-art");
 const characterCount = document.querySelector("#char-count");
-let currentImageUrl;
+const wallpaperOptions = document.querySelectorAll(".wallpaper-option");
+const historyInput = document.querySelector("#history-input");
+const historyEnabled = document.querySelector("#history-enabled");
+const previousMessages = document.querySelector("#previous-messages");
+const conversation = document.querySelector(".conversation");
+const downloadButton = document.querySelector("#download-button");
+const downloadError = document.querySelector("#download-error");
 const boundValues = {
   sender: document.querySelectorAll('[data-bind="sender"]'),
   message: document.querySelectorAll('[data-bind="message"]'),
 };
+const imageObjectUrls = new Map();
 
 const sampleArtwork = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
   <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510">
@@ -118,11 +128,40 @@ function updateBoundText(selector, value) {
   }
 }
 
+function updateCaption() {
+  const appName = appInput.value.trim() || "Приложение";
+  const wallpaper = device.dataset.wallpaper === "neutral" && device.dataset.mode !== "sms-messages"
+    ? " · нейтральный фон"
+    : "";
+  captionMode.textContent = `${modeDetails[device.dataset.mode].caption} · ${appName}${wallpaper}`;
+}
+
 function updateAppName() {
   const appName = appInput.value.trim() || "Приложение";
-  captionMode.textContent = `${modeDetails[device.dataset.mode].caption} · ${appName}`;
+  updateCaption();
   document.querySelector("#push-avatar").setAttribute("aria-label", appName);
   document.querySelector("#push-notification").setAttribute("aria-label", `Уведомление приложения «${appName}»`);
+}
+
+function scrollConversationToBottom() {
+  conversation.scrollTop = conversation.scrollHeight;
+}
+
+function renderPreviousMessages() {
+  const messages = historyInput.value
+    .split(/\r?\n/)
+    .map((message) => message.trim())
+    .filter(Boolean);
+
+  previousMessages.replaceChildren();
+  for (const message of messages) {
+    const bubble = document.createElement("div");
+    bubble.className = "message-bubble incoming previous-message";
+    bubble.textContent = message;
+    previousMessages.append(bubble);
+  }
+  previousMessages.hidden = !historyEnabled.checked || messages.length === 0;
+  requestAnimationFrame(scrollConversationToBottom);
 }
 
 function updateMode(mode) {
@@ -132,17 +171,36 @@ function updateMode(mode) {
 
   device.dataset.mode = mode;
   previewTitle.textContent = modeDetails[mode].title;
-  captionMode.textContent = `${modeDetails[mode].caption} · ${appInput.value.trim() || "Приложение"}`;
+  updateCaption();
 
   for (const option of formatOptions) {
     const active = option.dataset.mode === mode;
     option.classList.toggle("is-active", active);
     option.setAttribute("aria-pressed", String(active));
   }
+  requestAnimationFrame(scrollConversationToBottom);
+}
+
+function updateWallpaper(wallpaper) {
+  if (!["home", "neutral"].includes(wallpaper)) {
+    return;
+  }
+
+  device.dataset.wallpaper = wallpaper;
+  for (const option of wallpaperOptions) {
+    const active = option.dataset.wallpaper === wallpaper;
+    option.classList.toggle("is-active", active);
+    option.setAttribute("aria-pressed", String(active));
+  }
+  updateCaption();
 }
 
 for (const option of formatOptions) {
   option.addEventListener("click", () => updateMode(option.dataset.mode));
+}
+
+for (const option of wallpaperOptions) {
+  option.addEventListener("click", () => updateWallpaper(option.dataset.wallpaper));
 }
 
 senderInput.addEventListener("input", () => {
@@ -166,45 +224,98 @@ clockInput.addEventListener("input", () => {
 messageInput.addEventListener("input", () => {
   updateBoundText(boundValues.message, messageInput.value || "Текст сообщения");
   characterCount.textContent = String(messageInput.value.length);
+  requestAnimationFrame(scrollConversationToBottom);
 });
 
-imageInput.addEventListener("change", () => {
-  uploadError.hidden = true;
-  uploadError.textContent = "";
+function bindImageUpload(input, errorElement, nameElement, images, key) {
+  input.addEventListener("change", () => {
+    errorElement.hidden = true;
+    errorElement.textContent = "";
 
-  const file = imageInput.files?.[0];
-  if (!file) {
-    return;
-  }
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
 
-  const supportedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-  if (!supportedTypes.includes(file.type)) {
-    uploadError.textContent = "Выберите изображение в формате PNG, JPG, WebP или GIF.";
-    uploadError.hidden = false;
-    imageInput.value = "";
-    return;
-  }
+    const supportedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!supportedTypes.includes(file.type)) {
+      errorElement.textContent = "Выберите изображение в формате PNG, JPG, WebP или GIF.";
+      errorElement.hidden = false;
+      input.value = "";
+      return;
+    }
 
-  if (file.size > 10 * 1024 * 1024) {
-    uploadError.textContent = "Размер изображения не должен превышать 10 МБ.";
-    uploadError.hidden = false;
-    imageInput.value = "";
-    return;
-  }
+    if (file.size > 10 * 1024 * 1024) {
+      errorElement.textContent = "Размер изображения не должен превышать 10 МБ.";
+      errorElement.hidden = false;
+      input.value = "";
+      return;
+    }
 
-  const imageUrl = URL.createObjectURL(file);
-  if (currentImageUrl) {
-    URL.revokeObjectURL(currentImageUrl);
+    const imageUrl = URL.createObjectURL(file);
+    const previousUrl = imageObjectUrls.get(key);
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+    }
+    imageObjectUrls.set(key, imageUrl);
+    for (const image of images) {
+      image.src = imageUrl;
+    }
+    if (key === "logo") {
+      document.querySelector("#push-avatar").classList.add("has-logo");
+    }
+    nameElement.textContent = file.name;
+    input.value = "";
+  });
+}
+
+historyInput.addEventListener("input", renderPreviousMessages);
+historyEnabled.addEventListener("change", renderPreviousMessages);
+
+async function renderDevicePng() {
+  const canvas = await window.html2canvas(device, {
+    backgroundColor: null,
+    logging: false,
+    scale: 2,
+  });
+  const png = await new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error("Браузер не смог подготовить PNG-файл."));
+      }
+    }, "image/png");
+  });
+  return { blob: png, width: canvas.width, height: canvas.height };
+}
+
+downloadButton.addEventListener("click", async () => {
+  downloadButton.disabled = true;
+  downloadError.hidden = true;
+  downloadError.textContent = "";
+
+  try {
+    const { blob } = await renderDevicePng();
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = "push-sms-mockup.png";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+  } catch (error) {
+    downloadError.textContent = `Не удалось скачать PNG: ${error.message}`;
+    downloadError.hidden = false;
+  } finally {
+    downloadButton.disabled = false;
   }
-  currentImageUrl = imageUrl;
-  expandedArt.src = imageUrl;
-  thumbnailArt.src = imageUrl;
-  imageName.textContent = file.name;
-  imageInput.value = "";
 });
 
 expandedArt.src = sampleArtwork;
 thumbnailArt.src = sampleArtwork;
 characterCount.textContent = String(messageInput.value.length);
+bindImageUpload(imageInput, uploadError, imageName, [expandedArt, thumbnailArt], "art");
+bindImageUpload(logoInput, logoError, logoName, [document.querySelector(".push-logo")], "logo");
+renderPreviousMessages();
 updateMode("push-expanded");
 updateAppName();

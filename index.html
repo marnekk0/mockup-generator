@@ -9,6 +9,7 @@
     />
     <title>Пуш — генератор мокапов</title>
     <link rel="stylesheet" href="styles.css" />
+    <script src="vendor/html2canvas.min.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -110,24 +111,58 @@
             <div class="section-heading">
               <span class="step-number">03</span>
               <div>
-                <h2 id="image-title">Изображение</h2>
-                <p>Для push с картинкой</p>
+                <h2 id="image-title">Оформление push</h2>
+                <p>Изображение сообщения и логотип приложения</p>
               </div>
             </div>
-            <label class="upload-control" for="image-input">
-              <span class="upload-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v4A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-4"/></svg>
-              </span>
-              <span class="upload-copy"><strong>Загрузить изображение</strong><small id="image-name">PNG, JPG, WebP или GIF · до 10 МБ</small></span>
-              <span class="upload-arrow" aria-hidden="true">↗</span>
+            <div class="upload-stack">
+              <label class="upload-control" for="image-input">
+                <span class="upload-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v4A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-4"/></svg>
+                </span>
+                <span class="upload-copy"><strong>Загрузить изображение push</strong><small id="image-name">PNG, JPG, WebP или GIF · до 10 МБ</small></span>
+                <span class="upload-arrow" aria-hidden="true">↗</span>
+              </label>
+              <input id="image-input" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+              <p id="upload-error" class="upload-error" role="alert" hidden></p>
+
+              <label class="upload-control" for="logo-input">
+                <span class="upload-icon logo-upload-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4.5 6.5h15v12h-15zM8 6.5l1-2h6l1 2M8 13l2.4 2.4L16 10"/></svg>
+                </span>
+                <span class="upload-copy"><strong>Загрузить логотип приложения</strong><small id="logo-name">Отдельно от изображения push · до 10 МБ</small></span>
+                <span class="upload-arrow" aria-hidden="true">↗</span>
+              </label>
+              <input id="logo-input" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+              <p id="logo-error" class="upload-error" role="alert" hidden></p>
+            </div>
+          </section>
+
+          <section class="section-block history-section" aria-labelledby="history-title">
+            <div class="section-heading">
+              <span class="step-number">04</span>
+              <div>
+                <h2 id="history-title">История SMS</h2>
+                <p>Настройте предыдущие сообщения в диалоге</p>
+              </div>
+            </div>
+            <label class="checkbox-field">
+              <input id="history-enabled" type="checkbox" checked />
+              <span>Показывать предыдущие сообщения</span>
             </label>
-            <input id="image-input" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
-            <p id="upload-error" class="upload-error" role="alert" hidden></p>
+            <label class="field history-field" for="history-input">
+              <span>Сообщения в истории</span>
+              <textarea id="history-input" rows="4" maxlength="1000">Ваш код подтверждения: 9517
+Ваш код подтверждения: 4014
+Ваш код подтверждения: 0336
+Ваша любимая газировка со скидкой! До 23.12 активируйте в персональных акциях: x5l.ru/vulye</textarea>
+              <span class="history-hint">Каждая строка — отдельное сообщение</span>
+            </label>
           </section>
 
           <footer class="editor-footer">
             <span class="privacy-lock" aria-hidden="true">◇</span>
-            Изображение обрабатывается только в браузере
+            Изображения и PNG обрабатываются только в браузере
           </footer>
         </aside>
 
@@ -139,9 +174,20 @@
             </div>
             <span class="live-badge"><span></span> LIVE</span>
           </div>
+          <div class="preview-tools">
+            <div class="wallpaper-toggle" role="group" aria-label="Фон экрана">
+              <button class="wallpaper-option is-active" type="button" data-wallpaper="home" aria-pressed="true">Экран «Домой»</button>
+              <button class="wallpaper-option" type="button" data-wallpaper="neutral" aria-pressed="false">Нейтральный</button>
+            </div>
+            <button id="download-button" class="download-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>
+              Скачать PNG
+            </button>
+          </div>
+          <p id="download-error" class="download-error" role="alert" hidden></p>
 
           <div class="device-stage">
-            <div class="device" id="device">
+            <div class="device" id="device" data-wallpaper="home">
               <div class="phone-screen home-screen" id="home-screen">
                 <div class="wallpaper-glow glow-one"></div>
                 <div class="wallpaper-glow glow-two"></div>
@@ -186,7 +232,7 @@
                 </div>
                 <article class="notification push-notification" id="push-notification">
                   <div class="notification-header">
-                    <span class="app-avatar" id="push-avatar"><i></i><i></i><i></i><i></i></span>
+                    <span class="app-avatar" id="push-avatar"><i></i><i></i><i></i><i></i><img class="push-logo" alt="" /></span>
                     <div class="notification-copy">
                       <div class="notification-title-row">
                         <strong class="notification-sender" data-bind="sender">Ваш любимый сыр</strong>
@@ -223,13 +269,7 @@
                   <button class="video-call" type="button" aria-label="Видеозвонок">⌕</button>
                 </div>
                 <div class="conversation">
-                  <div class="message-date">четверг 10:39</div>
-                  <div class="message-bubble incoming">Ваш код подтверждения: <u>9517</u></div>
-                  <div class="message-date">пятница 14:28</div>
-                  <div class="message-bubble incoming">Ваш код подтверждения: <u>4014</u></div>
-                  <div class="message-date">Сегодня 13:36</div>
-                  <div class="message-bubble incoming">Ваш код подтверждения: <u>0336</u></div>
-                  <div class="message-bubble incoming sample-message">Ваша любимая газировка со скидкой! До 23.12 активируйте в персональных акциях: <a>x5l.ru/vulye</a></div>
+                  <div id="previous-messages" class="previous-messages" aria-live="polite"></div>
                   <div class="message-bubble incoming live-message" data-bind="message">со скидкой! До 23.12 активируйте в персональных акциях</div>
                   <div class="message-date live-date">Сегодня <span id="sms-time">15:23</span></div>
                 </div>

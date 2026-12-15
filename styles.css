@@ -451,6 +451,11 @@ button {
   background: #fbfaff;
 }
 
+.upload-stack {
+  display: grid;
+  gap: 9px;
+}
+
 .upload-icon {
   width: 31px;
   height: 31px;
@@ -505,6 +510,50 @@ button {
   font-size: 10px;
 }
 
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 13px;
+  color: #615d65;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.checkbox-field input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.history-field {
+  gap: 6px;
+}
+
+.history-field textarea {
+  min-height: 86px;
+}
+
+.history-hint {
+  color: #aaa6ad;
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.previous-messages {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.previous-messages[hidden] {
+  display: none;
+}
+
 .editor-footer {
   display: flex;
   align-items: center;
@@ -542,6 +591,100 @@ button {
   margin: 0;
   font: 700 15px/1.4 "Manrope", sans-serif;
   letter-spacing: -0.2px;
+}
+
+.preview-tools {
+  max-width: 500px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 auto 13px;
+}
+
+.wallpaper-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #e8e5e2;
+  border-radius: 10px;
+  background: rgba(255,255,255,.66);
+}
+
+.wallpaper-option {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  color: #85818a;
+  background: transparent;
+  cursor: pointer;
+  font-size: 9px;
+  transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.wallpaper-option:hover {
+  color: #514a61;
+}
+
+.wallpaper-option.is-active {
+  color: #53439e;
+  background: #f0edfa;
+  box-shadow: inset 0 0 0 1px rgba(114,86,232,.08);
+  font-weight: 600;
+}
+
+.wallpaper-option:focus-visible,
+.download-button:focus-visible {
+  outline: 3px solid rgba(114, 86, 232, 0.21);
+  outline-offset: 2px;
+}
+
+.download-button {
+  min-height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid #dfd9f0;
+  border-radius: 9px;
+  color: #6552bb;
+  background: #fbfaff;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.download-button:hover:not(:disabled) {
+  border-color: #b7a9eb;
+  background: #f5f2ff;
+  transform: translateY(-1px);
+}
+
+.download-button:disabled {
+  cursor: progress;
+  opacity: .7;
+}
+
+.download-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.download-error {
+  max-width: 500px;
+  margin: -5px auto 10px;
+  color: #bd4d55;
+  font-size: 10px;
 }
 
 .live-badge {
@@ -599,6 +742,18 @@ button {
     radial-gradient(ellipse at 87% 32%, rgba(232, 136, 66, 0.76), transparent 37%),
     radial-gradient(ellipse at 45% 65%, rgba(180, 85, 35, 0.58), transparent 43%),
     linear-gradient(154deg, #30201f 0%, #21181a 30%, #58331e 54%, #21181b 76%, #35201e 100%);
+}
+
+.device[data-wallpaper="neutral"] .home-screen {
+  background: linear-gradient(155deg, #59636f, #38424e 52%, #4b5663);
+}
+
+.device[data-wallpaper="neutral"] .home-screen::before,
+.device[data-wallpaper="neutral"] .wallpaper-glow,
+.device[data-wallpaper="neutral"] .home-grid,
+.device[data-wallpaper="neutral"] .search-pill,
+.device[data-wallpaper="neutral"] .dock {
+  display: none;
 }
 
 .home-screen::before {
@@ -915,6 +1070,21 @@ button {
 .app-avatar i:nth-child(2) { top: 14px; left: 7px; background: #79c846; }
 .app-avatar i:nth-child(3) { top: 14px; right: 7px; background: #43a841; }
 .app-avatar i:nth-child(4) { bottom: 6px; left: 14px; background: #188044; }
+
+.push-logo {
+  width: 27px;
+  height: 27px;
+  display: none;
+  object-fit: contain;
+}
+
+.app-avatar.has-logo .push-logo {
+  display: block;
+}
+
+.app-avatar.has-logo i {
+  display: none;
+}
 
 .notification-copy {
   min-width: 0;
@@ -1291,8 +1461,14 @@ button {
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 0 4.3%;
+  scrollbar-width: none;
+}
+
+.conversation::-webkit-scrollbar {
+  display: none;
 }
 
 .message-date {
@@ -1330,15 +1506,6 @@ button {
 
 .message-bubble u {
   text-underline-offset: 2px;
-}
-
-.sample-message {
-  max-width: 75%;
-}
-
-.message-bubble a {
-  color: #287bd0;
-  text-decoration: underline;
 }
 
 .live-message {
@@ -1533,6 +1700,10 @@ button {
   }
 
   .preview-top {
+    max-width: 390px;
+  }
+
+  .preview-tools {
     max-width: 390px;
   }
 
