@@ -675,6 +675,98 @@ button {
   font-weight: 400;
 }
 
+.save-mockup {
+  margin: 0 0 9px;
+}
+
+.save-mockup:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+.mockup-history-list {
+  display: grid;
+  gap: 7px;
+}
+
+.history-empty {
+  margin: 0;
+  padding: 11px;
+  border: 1px dashed #e2dedb;
+  border-radius: 8px;
+  color: #9c97a0;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.saved-mockup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #e8e5e2;
+  border-radius: 9px;
+  background: rgba(255,255,255,.72);
+}
+
+.saved-mockup-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.saved-mockup-copy strong {
+  overflow: hidden;
+  color: #4a464f;
+  font-size: 9px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-mockup-copy small {
+  color: #a09ca3;
+  font-size: 8px;
+}
+
+.saved-mockup-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.saved-mockup-actions button {
+  min-height: 27px;
+  padding: 0 8px;
+  border: 1px solid #e4dff0;
+  border-radius: 7px;
+  color: #6754b5;
+  background: #fbfaff;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.saved-mockup-actions button:hover {
+  border-color: #b7a9eb;
+  background: #f5f2ff;
+}
+
+.saved-mockup-actions .delete-mockup {
+  padding: 0 7px;
+  border-color: #ece8e5;
+  color: #918a91;
+  background: #fff;
+  font-size: 13px;
+}
+
+.saved-mockup-actions .delete-mockup:hover {
+  border-color: #e4bfc1;
+  color: #bd4d55;
+}
+
 .previous-messages {
   width: 100%;
   display: flex;
@@ -693,12 +785,23 @@ button {
 
 .editor-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
   padding-top: 13px;
   border-top: 1px solid var(--line);
   color: #aaa6ad;
   font-size: 9px;
+}
+
+.storage-status {
+  margin-left: auto;
+  color: #7d9a8b;
+  font-size: 8px;
+}
+
+.storage-status.is-error {
+  color: #bd4d55;
 }
 
 .privacy-lock {

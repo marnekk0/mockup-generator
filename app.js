@@ -76,6 +76,7 @@ const historyMessages = [
   "Ваш код подтверждения: 0336",
   "Ваша любимая газировка со скидкой! До 23.12 активируйте в персональных акциях: x5l.ru/vulye",
 ];
+const defaultHistoryMessages = [...historyMessages];
 const neutralColorNames = {
   graphite: "графитовый",
   blue: "синий",
@@ -83,11 +84,25 @@ const neutralColorNames = {
   plum: "сливовый",
   warm: "теплый коричневый",
 };
+const editorWorkspace = document.querySelector(".workspace");
+const storageStatus = document.querySelector("#storage-status");
+const saveMockupButton = document.querySelector("#save-mockup");
+const mockupHistoryList = document.querySelector("#mockup-history-list");
+const defaultArtworkLabel = "PNG, JPG, WebP или GIF · до 10 МБ";
+const defaultLogoLabel = "Отдельно от изображения push · до 10 МБ";
 const boundValues = {
   sender: document.querySelectorAll('[data-bind="sender"]'),
   message: document.querySelectorAll('[data-bind="message"]'),
 };
 const imageObjectUrls = new Map();
+const imageAssets = { art: null, logo: null };
+let storageDatabase;
+let savedMockups = [];
+let storageReady = false;
+let storageFailed = false;
+let restoringDraft = false;
+let saveTimer;
+let draftWriteQueue = Promise.resolve();
 
 const sampleArtwork = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
   <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510">
@@ -155,6 +170,358 @@ const sampleArtwork = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
   </svg>
 `)}`;
 
+  function setStorageStatus(message, failed = false) {
+    storageStatus.textContent = message;
+    storageStatus.classList.toggle("is-error", failed);
+  }
+
+  function openStorageDatabase() {
+    if (storageDatabase) {
+      return Promise.resolve(storageDatabase);
+    }
+
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("push-sms-mockup-generator", 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains("drafts")) {
+          database.createObjectStore("drafts");
+        }
+        if (!database.objectStoreNames.contains("mockups")) {
+          database.createObjectStore("mockups", { keyPath: "id" });
+        }
+      };
+      request.onsuccess = () => {
+        storageDatabase = request.result;
+        resolve(storageDatabase);
+      };
+      request.onerror = () => reject(request.error || new Error("Не удалось открыть хранилище браузера."));
+      request.onblocked = () => reject(new Error("Хранилище занято другой вкладкой. Закройте лишние вкладки и обновите страницу."));
+    });
+  }
+
+  function databaseRequest(storeName, mode, createRequest) {
+    return openStorageDatabase().then((database) => new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, mode);
+      let result;
+      const request = createRequest(transaction.objectStore(storeName));
+      request.onsuccess = () => {
+        result = request.result;
+      };
+      request.onerror = () => reject(request.error || new Error("Ошибка чтения данных браузера."));
+      transaction.oncomplete = () => resolve(result);
+      transaction.onerror = () => reject(transaction.error || new Error("Ошибка транзакции хранилища."));
+      transaction.onabort = () => reject(transaction.error || new Error("Сохранение было прервано."));
+    }));
+  }
+
+  function captureDraft() {
+    return {
+      mode: device.dataset.mode,
+      channel: device.dataset.channel,
+      wallpaper: device.dataset.wallpaper,
+      neutralColor: device.dataset.neutralColor,
+      sender: senderInput.value,
+      app: appInput.value,
+      time: timeInput.value,
+      clock: clockInput.value,
+      message: messageInput.value,
+      historyEnabled: historyEnabled.checked,
+      historyMessages: [...historyMessages],
+      artBlob: imageAssets.art,
+      artName: imageAssets.art ? imageName.textContent : "",
+      logoBlob: imageAssets.logo,
+      logoName: imageAssets.logo ? logoName.textContent : "",
+    };
+  }
+
+  async function serializeAsset(asset) {
+    if (!asset) {
+      return null;
+    }
+
+    return {
+      bytes: await asset.arrayBuffer(),
+      type: asset.type || "application/octet-stream",
+    };
+  }
+
+  async function serializeDraft(draft) {
+    return {
+      ...draft,
+      artBlob: await serializeAsset(draft.artBlob),
+      logoBlob: await serializeAsset(draft.logoBlob),
+    };
+  }
+
+  function restoreAsset(asset) {
+    if (!asset) {
+      return null;
+    }
+    if (asset instanceof Blob) {
+      return asset;
+    }
+    if (asset.bytes instanceof ArrayBuffer) {
+      return new Blob([asset.bytes], { type: asset.type || "application/octet-stream" });
+    }
+    return null;
+  }
+
+  function setImageAsset(key, blob, name = "") {
+    const previousUrl = imageObjectUrls.get(key);
+    if (previousUrl) {
+      URL.revokeObjectURL(previousUrl);
+      imageObjectUrls.delete(key);
+    }
+
+    imageAssets[key] = blob || null;
+    const imageUrl = blob ? URL.createObjectURL(blob) : null;
+    if (imageUrl) {
+      imageObjectUrls.set(key, imageUrl);
+    }
+
+    if (key === "art") {
+      expandedArt.src = imageUrl || sampleArtwork;
+      thumbnailArt.src = imageUrl || sampleArtwork;
+      imageName.textContent = imageUrl ? name : defaultArtworkLabel;
+      return;
+    }
+
+    const logo = document.querySelector(".push-logo");
+    const avatar = document.querySelector("#push-avatar");
+    if (imageUrl) {
+      logo.src = imageUrl;
+      avatar.classList.add("has-logo");
+      logoName.textContent = name;
+    } else {
+      logo.removeAttribute("src");
+      avatar.classList.remove("has-logo");
+      logoName.textContent = defaultLogoLabel;
+    }
+  }
+
+  async function applyDraft(draft) {
+    restoringDraft = true;
+    try {
+      senderInput.value = typeof draft.sender === "string" ? draft.sender : "";
+      appInput.value = typeof draft.app === "string" ? draft.app : "Магазин";
+      timeInput.value = typeof draft.time === "string" ? draft.time : "сейчас";
+      clockInput.value = typeof draft.clock === "string" ? draft.clock : "15:23";
+      messageInput.value = typeof draft.message === "string" ? draft.message : "";
+      updateBoundText(boundValues.sender, senderInput.value || "Отправитель");
+      updateBoundText(boundValues.message, messageInput.value || "Текст сообщения");
+      document.querySelectorAll('[data-bind="time"]').forEach((element) => {
+        element.textContent = timeInput.value || "сейчас";
+      });
+      document.querySelector("#clock-preview").textContent = clockInput.value || "--:--";
+      document.querySelector("#messages-clock").textContent = clockInput.value || "--:--";
+      document.querySelector("#sms-time").textContent = clockInput.value || "--:--";
+      characterCount.textContent = String(messageInput.value.length);
+
+      const restoredMessages = Array.isArray(draft.historyMessages)
+        ? draft.historyMessages.filter((message) => typeof message === "string")
+        : defaultHistoryMessages;
+      historyMessages.splice(0, historyMessages.length, ...restoredMessages);
+      historyEnabled.checked = draft.historyEnabled !== false;
+      renderHistoryEditor();
+      renderPreviousMessages();
+
+      const mode = Object.hasOwn(modeDetails, draft.mode)
+        ? draft.mode
+        : defaultModes[draft.channel] || defaultModes.push;
+      updateMode(mode);
+      updateWallpaper(draft.wallpaper === "neutral" ? "neutral" : "home");
+      updateNeutralColor(Object.hasOwn(neutralColorNames, draft.neutralColor) ? draft.neutralColor : "graphite");
+      setImageAsset("art", restoreAsset(draft.artBlob), draft.artName || "");
+      setImageAsset("logo", restoreAsset(draft.logoBlob), draft.logoName || "");
+      updateAppName();
+    } finally {
+      restoringDraft = false;
+    }
+  }
+
+  function queueDraftWrite(draft) {
+    draftWriteQueue = draftWriteQueue
+      .catch(() => undefined)
+      .then(async () => {
+        const storedDraft = await serializeDraft(draft);
+        return databaseRequest("drafts", "readwrite", (store) => store.put(storedDraft, "current"));
+      });
+    return draftWriteQueue;
+  }
+
+  function scheduleDraftSave() {
+    if (!storageReady || restoringDraft) {
+      return;
+    }
+
+    clearTimeout(saveTimer);
+    setStorageStatus("Сохраняем изменения…");
+    saveTimer = setTimeout(() => {
+      queueDraftWrite(captureDraft())
+        .then(() => setStorageStatus("Сохранено в этом браузере"))
+        .catch((error) => setStorageStatus(`Ошибка сохранения: ${error.message}`, true));
+    }, 250);
+  }
+
+  function flushDraftSave() {
+    if (!storageReady || restoringDraft) {
+      return;
+    }
+
+    clearTimeout(saveTimer);
+    queueDraftWrite(captureDraft())
+      .then(() => setStorageStatus("Сохранено в этом браузере"))
+      .catch((error) => setStorageStatus(`Ошибка сохранения: ${error.message}`, true));
+  }
+
+  function renderMockupHistory() {
+    mockupHistoryList.replaceChildren();
+    if (!storageReady) {
+      const message = document.createElement("p");
+      message.className = "history-empty";
+      message.textContent = storageFailed
+        ? "История недоступна: проверьте настройки хранения браузера."
+        : "Загружаем сохраненные макеты…";
+      mockupHistoryList.append(message);
+      return;
+    }
+
+    const channel = device.dataset.channel;
+    const records = savedMockups
+      .filter((record) => record.channel === channel)
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    if (records.length === 0) {
+      const message = document.createElement("p");
+      message.className = "history-empty";
+      message.textContent = `Пока нет сохраненных ${channel === "push" ? "push-макетов" : "SMS-макетов"}.`;
+      mockupHistoryList.append(message);
+      return;
+    }
+
+    for (const record of records) {
+      const item = document.createElement("article");
+      item.className = "saved-mockup";
+
+      const copy = document.createElement("div");
+      copy.className = "saved-mockup-copy";
+      const title = document.createElement("strong");
+      title.textContent = record.title;
+      const details = document.createElement("small");
+      const modeName = modeDetails[record.state.mode]?.title || "Макет";
+      const savedDate = new Date(record.createdAt);
+      const formattedDate = Number.isNaN(savedDate.getTime())
+        ? ""
+        : new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(savedDate);
+      details.textContent = `${modeName}${formattedDate ? ` · ${formattedDate}` : ""}`;
+      copy.append(title, details);
+
+      const actions = document.createElement("div");
+      actions.className = "saved-mockup-actions";
+      const restoreButton = document.createElement("button");
+      restoreButton.type = "button";
+      restoreButton.textContent = "Вернуть";
+      restoreButton.addEventListener("click", () => restoreSavedMockup(record.id));
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "delete-mockup";
+      deleteButton.type = "button";
+      deleteButton.setAttribute("aria-label", `Удалить макет «${record.title}»`);
+      deleteButton.textContent = "×";
+      deleteButton.addEventListener("click", () => deleteSavedMockup(record.id));
+      actions.append(restoreButton, deleteButton);
+
+      item.append(copy, actions);
+      mockupHistoryList.append(item);
+    }
+  }
+
+  async function restoreSavedMockup(id) {
+    const record = savedMockups.find((item) => item.id === id);
+    if (!record) {
+      return;
+    }
+
+    clearTimeout(saveTimer);
+    setStorageStatus("Восстанавливаем макет…");
+    try {
+      await draftWriteQueue.catch(() => undefined);
+      await applyDraft(record.state);
+      await queueDraftWrite(captureDraft());
+      setStorageStatus("Макет восстановлен");
+    } catch (error) {
+      setStorageStatus(`Не удалось восстановить макет: ${error.message}`, true);
+    }
+  }
+
+  async function deleteSavedMockup(id) {
+    try {
+      await databaseRequest("mockups", "readwrite", (store) => store.delete(id));
+      savedMockups = savedMockups.filter((record) => record.id !== id);
+      renderMockupHistory();
+      setStorageStatus("Макет удален из истории");
+    } catch (error) {
+      setStorageStatus(`Не удалось удалить макет: ${error.message}`, true);
+    }
+  }
+
+  async function saveCurrentMockup() {
+    clearTimeout(saveTimer);
+    saveMockupButton.disabled = true;
+    setStorageStatus("Сохраняем макет…");
+    try {
+      const state = captureDraft();
+      await queueDraftWrite(state);
+      const channelLabel = state.channel === "push" ? "Push" : "SMS";
+      const subject = state.sender.trim() || "Без отправителя";
+      const record = {
+        id: window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        channel: state.channel,
+        title: `${channelLabel} · ${subject}`,
+        createdAt: new Date().toISOString(),
+        state,
+      };
+      const storedRecord = { ...record, state: await serializeDraft(state) };
+      await databaseRequest("mockups", "readwrite", (store) => store.put(storedRecord));
+      savedMockups.push(record);
+      renderMockupHistory();
+      setStorageStatus("Макет сохранен в истории");
+    } catch (error) {
+      setStorageStatus(`Не удалось сохранить макет: ${error.message}`, true);
+    } finally {
+      saveMockupButton.disabled = !storageReady;
+    }
+  }
+
+  async function initializePersistence() {
+    editorWorkspace.inert = true;
+    try {
+      await openStorageDatabase();
+      const [draft, records] = await Promise.all([
+        databaseRequest("drafts", "readonly", (store) => store.get("current")),
+        databaseRequest("mockups", "readonly", (store) => store.getAll()),
+      ]);
+      savedMockups = Array.isArray(records) ? records : [];
+      storageReady = true;
+      storageFailed = false;
+      if (draft) {
+        await applyDraft(draft);
+      } else {
+        await queueDraftWrite(captureDraft());
+      }
+      saveMockupButton.disabled = false;
+      renderMockupHistory();
+      setStorageStatus("Автосохранение включено");
+    } catch (error) {
+      storageFailed = true;
+      storageReady = false;
+      saveMockupButton.disabled = true;
+      renderMockupHistory();
+      setStorageStatus(`Сохранение недоступно: ${error.message}`, true);
+    } finally {
+      editorWorkspace.inert = false;
+    }
+  }
+
 function updateBoundText(selector, value) {
   for (const element of selector) {
     element.textContent = value;
@@ -206,6 +573,7 @@ function renderHistoryEditor() {
     textarea.addEventListener("input", () => {
       historyMessages[index] = textarea.value;
       renderPreviousMessages();
+      scheduleDraftSave();
     });
 
     const removeButton = document.createElement("button");
@@ -217,6 +585,7 @@ function renderHistoryEditor() {
       historyMessages.splice(index, 1);
       renderHistoryEditor();
       renderPreviousMessages();
+      scheduleDraftSave();
     });
 
     label.append(title, textarea);
@@ -261,6 +630,7 @@ function updateMode(mode) {
   }
   updateNeutralColorsVisibility();
   requestAnimationFrame(scrollConversationToBottom);
+  scheduleDraftSave();
 }
 
 function updateChannelControls(channel) {
@@ -278,6 +648,7 @@ function updateChannelControls(channel) {
   appField.hidden = !isPush;
   pushSettings.hidden = !isPush;
   smsSettings.hidden = isPush;
+  renderMockupHistory();
 }
 
 function updateChannel(channel) {
@@ -301,6 +672,7 @@ function updateWallpaper(wallpaper) {
   }
   updateNeutralColorsVisibility();
   updateCaption();
+  scheduleDraftSave();
 }
 
 function updateNeutralColor(color) {
@@ -315,6 +687,7 @@ function updateNeutralColor(color) {
     option.setAttribute("aria-pressed", String(active));
   }
   updateCaption();
+  scheduleDraftSave();
 }
 
 function updateNeutralColorsVisibility() {
@@ -339,29 +712,36 @@ for (const option of neutralColorOptions) {
 
 senderInput.addEventListener("input", () => {
   updateBoundText(boundValues.sender, senderInput.value || "Отправитель");
+  scheduleDraftSave();
 });
 
-appInput.addEventListener("input", updateAppName);
+appInput.addEventListener("input", () => {
+  updateAppName();
+  scheduleDraftSave();
+});
 
 timeInput.addEventListener("input", () => {
   document.querySelectorAll('[data-bind="time"]').forEach((element) => {
     element.textContent = timeInput.value || "сейчас";
   });
+  scheduleDraftSave();
 });
 
 clockInput.addEventListener("input", () => {
   document.querySelector("#clock-preview").textContent = clockInput.value || "--:--";
   document.querySelector("#messages-clock").textContent = clockInput.value || "--:--";
   document.querySelector("#sms-time").textContent = clockInput.value || "--:--";
+  scheduleDraftSave();
 });
 
 messageInput.addEventListener("input", () => {
   updateBoundText(boundValues.message, messageInput.value || "Текст сообщения");
   characterCount.textContent = String(messageInput.value.length);
   requestAnimationFrame(scrollConversationToBottom);
+  scheduleDraftSave();
 });
 
-function bindImageUpload(input, errorElement, nameElement, images, key) {
+function bindImageUpload(input, errorElement, key) {
   input.addEventListener("change", () => {
     errorElement.hidden = true;
     errorElement.textContent = "";
@@ -386,20 +766,9 @@ function bindImageUpload(input, errorElement, nameElement, images, key) {
       return;
     }
 
-    const imageUrl = URL.createObjectURL(file);
-    const previousUrl = imageObjectUrls.get(key);
-    if (previousUrl) {
-      URL.revokeObjectURL(previousUrl);
-    }
-    imageObjectUrls.set(key, imageUrl);
-    for (const image of images) {
-      image.src = imageUrl;
-    }
-    if (key === "logo") {
-      document.querySelector("#push-avatar").classList.add("has-logo");
-    }
-    nameElement.textContent = file.name;
+    setImageAsset(key, file, file.name);
     input.value = "";
+    scheduleDraftSave();
   });
 }
 
@@ -408,8 +777,12 @@ addHistoryMessageButton.addEventListener("click", () => {
   renderHistoryEditor();
   renderPreviousMessages();
   historyMessageList.lastElementChild?.querySelector("textarea").focus();
+  scheduleDraftSave();
 });
-historyEnabled.addEventListener("change", renderPreviousMessages);
+historyEnabled.addEventListener("change", () => {
+  renderPreviousMessages();
+  scheduleDraftSave();
+});
 
 async function renderDevicePng() {
   const canvas = await window.html2canvas(device, {
@@ -453,9 +826,17 @@ downloadButton.addEventListener("click", async () => {
 expandedArt.src = sampleArtwork;
 thumbnailArt.src = sampleArtwork;
 characterCount.textContent = String(messageInput.value.length);
-bindImageUpload(imageInput, uploadError, imageName, [expandedArt, thumbnailArt], "art");
-bindImageUpload(logoInput, logoError, logoName, [document.querySelector(".push-logo")], "logo");
+bindImageUpload(imageInput, uploadError, "art");
+bindImageUpload(logoInput, logoError, "logo");
 renderHistoryEditor();
 renderPreviousMessages();
 updateMode("push-expanded");
 updateAppName();
+saveMockupButton.addEventListener("click", saveCurrentMockup);
+window.addEventListener("pagehide", flushDraftSave);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    flushDraftSave();
+  }
+});
+initializePersistence();

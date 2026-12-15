@@ -165,9 +165,26 @@
             <p class="history-hint">Каждое сообщение настраивается отдельно</p>
           </section>
 
+          <section class="section-block saved-section" aria-labelledby="saved-title">
+            <div class="section-heading">
+              <span class="step-number">05</span>
+              <div>
+                <h2 id="saved-title">История макетов</h2>
+                <p>Сохраните вариант, чтобы быстро вернуться к нему</p>
+              </div>
+            </div>
+            <button id="save-mockup" class="add-history-message save-mockup" type="button" disabled>
+              <span aria-hidden="true">＋</span> Сохранить текущий макет
+            </button>
+            <div id="mockup-history-list" class="mockup-history-list" aria-live="polite">
+              <p class="history-empty">Подключаем сохранение…</p>
+            </div>
+          </section>
+
           <footer class="editor-footer">
             <span class="privacy-lock" aria-hidden="true">◇</span>
-            Изображения и PNG обрабатываются только в браузере
+            <span>Данные хранятся только в этом браузере</span>
+            <span id="storage-status" class="storage-status" role="status">Подключаем сохранение…</span>
           </footer>
         </aside>
 
